@@ -1,0 +1,8 @@
+{
+  "name": "羽球知識與表現分析平台",
+  "description": "提供金牌球星風格比對、球拍參數人體工學推薦、雙人對戰戰術沙盤分析以及細緻動作指導Q&A的專業羽球表現分析平台。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
