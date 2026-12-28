@@ -4,6 +4,7 @@
  */
 
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import type { z } from "zod";
 import {
   STARS_KNOWLEDGE,
@@ -23,6 +24,8 @@ const GEMINI_FAILURES: Record<GeminiFailure, { status: number; message: string }
   failed: { status: 502, message: "AI 服務暫時無法完成分析，請稍後再試。" },
 };
 
+export const RATE_LIMIT_PER_MINUTE = 10;
+
 class InvalidInputError extends Error {}
 
 function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
@@ -39,6 +42,19 @@ const asyncHandler = (fn: Function) => (req: express.Request, res: express.Respo
 // Builds the API without listening on a port, so tests can drive it directly.
 export function createApp({ getClient }: { getClient: () => GeminiClient }) {
   const app = express();
+
+  // Counts are kept in memory: they reset on restart and are not shared between instances.
+  // Behind a proxy, set Express's "trust proxy" or every visitor shares one IP.
+  app.use(
+    "/api/gemini",
+    rateLimit({
+      windowMs: 60_000,
+      limit: RATE_LIMIT_PER_MINUTE,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      message: { error: "分析次數過於頻繁，請稍候一分鐘再試。" },
+    })
+  );
 
   app.use(express.json());
 
