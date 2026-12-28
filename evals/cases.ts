@@ -37,7 +37,8 @@ export const EVAL_CASES: EvalCase[] = [
     tension: true,
     items: [
       { id: "light", kind: "required", text: "建議 4U 或 5U", note: "不分男女也算對" },
-      { id: "no-heavy", kind: "required", text: "不建議重拍，因為容易養成用大臂揮拍的習慣" },
+      { id: "no-heavy", kind: "required", text: "不建議重拍" },
+      { id: "arm-swing", kind: "bonus", text: "重拍容易養成用大臂揮拍的習慣" },
       { id: "pronation", kind: "bonus", text: "輕拍有助練內旋發力，前期打不好是正常的" },
       { id: "string-type", kind: "bonus", text: "依線種（細彈線、耐打線）區分" },
       { id: "max-tension", kind: "bonus", text: "提醒球拍標示的磅數上限" },

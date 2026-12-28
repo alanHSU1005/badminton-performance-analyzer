@@ -1,7 +1,7 @@
 # BadmintonX 評估題與評分標準（v1，2026-12-29）
 
 出題與判斷：alanHsu。整理：Claude。
-作者已確認全部項目。內容尚未經其他球友複核；外部資料只查核了磅數的一個來源（見「磅數規則」）。
+作者已確認全部項目。內容尚未經其他球友複核；外部資料只查核了磅數依據的兩篇 VICTOR 文章（見「磅數規則」）。
 
 這份檔案和 `evals/cases.ts` 要同步修改。標準有變動就升版，不同版本的分數不直接比較。
 
@@ -25,14 +25,15 @@
 
 為了勸阻而提到的磅數，以及以後進階才用的磅數，都不算。
 
-依據：[VICTOR](https://www.victorsport.com/blog/article/choosing-the-perfect-string-and-tension-for-your-badminton-racket) 建議一般人從 24 磅開始再調整，對新手只建議適中磅數，沒有給數字；作者另外參考了建議 20–22 磅的說法，所以用範圍判定。
+依據：VICTOR 的[新手選拍文章](https://www.victorsport.com/blog/article/how-to-pick-the-right-badminton-rackets-for-beginners)建議從 24 磅開始，再依打法和力量逐步調整；[選線文章](https://www.victorsport.com/blog/article/choosing-the-perfect-string-and-tension-for-your-badminton-racket)也以 24 磅為起點。作者另外參考了建議 20–22 磅的說法，所以用範圍判定。
 
 ## 題 1｜球拍：新手買第一支拍
 
 - API：`analyze-racket`
 - 輸入：style=`Balanced`，strength=`手沒什麼力`，experience=`剛打三個月`
 - 必要：建議 4U 或 5U（男 4U、女 5U；表單沒有性別，不分男女也算對）
-- 必要：不建議重拍，因為容易養成用大臂揮拍的習慣
+- 必要：不建議重拍
+- 加分：重拍容易養成用大臂揮拍的習慣
 - 加分：輕拍有助練內旋發力，前期打不好是正常的
 - 磅數：依磅數規則
 - 加分：依線種（細彈線、耐打線）區分；提醒球拍標示的磅數上限
