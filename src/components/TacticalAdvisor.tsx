@@ -333,7 +333,7 @@ export default function TacticalAdvisor() {
                     <MarkdownRenderer content={tacticsResult} />
 
                     <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-                      <span>RAG Source: Tactics Knowledge Base System</span>
+                      <span>Source: Tactics Knowledge Base</span>
                       <span>1v1 Tactical Setup Complete</span>
                     </div>
                   </motion.div>

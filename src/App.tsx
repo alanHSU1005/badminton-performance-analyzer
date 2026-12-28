@@ -269,7 +269,7 @@ export default function App() {
             <span className="font-semibold text-slate-400">羽球知識與表現分析平台</span>
           </div>
           <p className="font-mono text-[10px]">
-             Badminton Performance RAG Suite © 2026. Powered by Gemini-3.5-Flash
+             Badminton Performance Suite © 2026. Powered by Gemini-3.5-Flash
           </p>
         </div>
       </footer>

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// Badminton Insight & Performance Platform - Knowledge Base (RAG Source)
+// Badminton Insight & Performance Platform - Knowledge Base (injected into system prompts)
 
 export const STARS_KNOWLEDGE = `
 === stars.txt ===
@@ -154,7 +154,7 @@ export const RACKETS_KNOWLEDGE = `
 
 export const SKILLS_KNOWLEDGE = `
 === skills.txt ===
-0. 專業握拍與正手高遠球深度剖析 (Professional Grip & Clear RAG)
+0. 專業握拍與正手高遠球深度剖析 (Professional Grip & Clear)
    - 握拍要領一 [TECH-GRIP-001]
      - 技術/戰術分類：基礎技術-正手握拍
      - 規範等級：MUST (必須遵守)

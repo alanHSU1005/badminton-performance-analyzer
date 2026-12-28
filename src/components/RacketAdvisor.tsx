@@ -323,7 +323,7 @@ export default function RacketAdvisor() {
         </div>
       </div>
 
-      {/* Racket RAG result container */}
+      {/* Racket result container */}
       <div id="racket-advisor-result">
         <AnimatePresence mode="wait">
           {loading && <BadmintonLoader message="正在分析問卷內容並搜尋最佳球拍參數..." />}
@@ -343,7 +343,7 @@ export default function RacketAdvisor() {
                   <Award className="w-5 h-5 font-bold" />
                 </div>
                 <div>
-                  <h4 className="text-md md:text-lg font-black text-white">智慧球拍推薦報告 (Badminton Racket RAG Diagnosis)</h4>
+                  <h4 className="text-md md:text-lg font-black text-white">智慧球拍推薦報告 (Badminton Racket Diagnosis)</h4>
                   <p className="text-xs text-lime-400">基於人體工學與球場力學之完美裝備配置</p>
                 </div>
               </div>
