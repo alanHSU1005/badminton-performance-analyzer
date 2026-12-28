@@ -7,6 +7,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { User, Sparkles, MessageCircle, Star, Shuffle, ShieldAlert } from "lucide-react";
 import { BADMINTON_STARS } from "../data/static.js";
+import { MAX_FREE_TEXT } from "../limits.js";
 import { SportCard, SportButton, SectionHeader, BadmintonLoader, ErrorBanner, MarkdownRenderer } from "./UiComponents.js";
 
 const PRESET_STYLES = [
@@ -240,6 +241,7 @@ export default function StarTwin() {
               <textarea
                 id="styleDesc"
                 rows={4}
+                maxLength={MAX_FREE_TEXT}
                 value={styleDescription}
                 onChange={(e) => setStyleDescription(e.target.value)}
                 placeholder="例如：我通常都跟朋友打拉吊，但我特別喜歡冷不防地上網搓小球，或者等對手回半場高球時起跳大力扣殺。我的步法比較一搬，高遠球沒辦法輕鬆打到底線..."

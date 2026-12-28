@@ -7,6 +7,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Swords, HelpCircle, Activity, ShieldCheck, Play, ArrowRightLeft, User, Crosshair, Users } from "lucide-react";
 import { PRESET_TACTICS_OPPONENTS, SKILL_CATEGORIES } from "../data/static.js";
+import { MAX_FREE_TEXT } from "../limits.js";
 import { SportCard, SportButton, SectionHeader, BadmintonLoader, ErrorBanner, MarkdownRenderer } from "./UiComponents.js";
 
 export default function TacticalAdvisor() {
@@ -292,6 +293,7 @@ export default function TacticalAdvisor() {
               </p>
               <textarea
                 rows={3}
+                maxLength={MAX_FREE_TEXT}
                 value={customDilemma}
                 onChange={(e) => setCustomDilemma(e.target.value)}
                 placeholder="例如：對手很喜歡用反手推我底線大斜線，我總是轉身不及被動起高球被殺；或者當多拍拉吊時，我很常被對手突襲劈殺對角線得分..."
@@ -410,6 +412,7 @@ export default function TacticalAdvisor() {
                     <label className="text-[11px] font-bold text-slate-400 block">或是填寫細緻的肢體動作困難：</label>
                     <textarea
                       rows={3}
+                      maxLength={MAX_FREE_TEXT}
                       value={customStruggle}
                       onChange={(e) => setCustomStruggle(e.target.value)}
                       placeholder="例如：我打高遠球感覺球都是飛到中場而已，然後殺球的時候，拍頭好像沒辦法完全扣擊向下..."
