@@ -23,7 +23,7 @@
 
 - **前端**：React 19、TypeScript、Vite 6、Tailwind CSS v4、Motion、Lucide React
 - **後端**：Express 4、`@google/genai`、dotenv
-- **模型與容錯機制**：預設呼叫 `gemini-3.5-flash`，遇到配額限制（429）或高負載（503）時自動切換至備援模型（`gemini-3.1-flash-lite`、`gemini-flash-latest`）並支援網路閃斷重試。
+- **模型與容錯機制**：預設呼叫 `gemini-3.5-flash`，額度用盡（429）、忙碌（503）、模型不存在（404）或逾時會切換至備援模型（`gemini-3.1-flash-lite`、`gemini-flash-latest`）；斷線與其他 5xx 錯誤會先重試同一模型，最多 3 次；金鑰錯誤等 4xx 立即停止。單次逾時 60 秒，總時限 90 秒。
 
 ## API 端點
 

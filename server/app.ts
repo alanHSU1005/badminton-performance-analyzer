@@ -10,9 +10,18 @@ import {
   SKILLS_KNOWLEDGE,
   TACTICS_KNOWLEDGE,
 } from "../src/data/knowledge.js";
-import { callGeminiWithRetry, type GeminiClient } from "./gemini.js";
+import { generateText, GeminiError, type GeminiClient, type GeminiFailure } from "./gemini.js";
 
-// Global error handler wrapper
+const GEMINI_FAILURES: Record<GeminiFailure, { status: number; message: string }> = {
+  not_configured: { status: 503, message: "分析服務尚未設定完成，請聯絡網站管理者。" },
+  quota: { status: 429, message: "目前已達 AI 服務的請求額度上限，請稍候再重新分析。" },
+  busy: { status: 503, message: "AI 服務目前需求量較大，請稍候 10～20 秒再重新分析。" },
+  timeout: { status: 504, message: "AI 服務回應逾時，請稍後再重新分析。" },
+  empty: { status: 502, message: "AI 沒有產生內容，請調整描述後再重新分析。" },
+  failed: { status: 502, message: "AI 服務暫時無法完成分析，請稍後再試。" },
+};
+
+// Passes rejected promises to the error middleware
 const asyncHandler = (fn: Function) => (req: express.Request, res: express.Response, next: express.NextFunction) => {
   Promise.resolve(fn(req, res, next)).catch(next);
 };
@@ -49,7 +58,7 @@ ${STARS_KNOWLEDGE}
 - 語氣必須親切專業、充沛體育熱情、積極正面。
 - 必須以繁體中文撰寫，並使用清晰、排版美觀的 Markdown 回應。`;
 
-      const response = await callGeminiWithRetry(ai, {
+      const result = await generateText(ai, {
         model: "gemini-3.5-flash",
         contents: `我的羽球打法與特點描述：\n"""\n${styleDescription}\n"""`,
         config: {
@@ -58,7 +67,7 @@ ${STARS_KNOWLEDGE}
         },
       });
 
-      res.json({ result: response.text });
+      res.json({ result });
     })
   );
 
@@ -93,7 +102,7 @@ ${RACKETS_KNOWLEDGE}
 - 球戲年資與經驗程度: ${experience}
 - 平時常打的單/雙打類型: ${gameType || "未指定"}`;
 
-      const response = await callGeminiWithRetry(ai, {
+      const result = await generateText(ai, {
         model: "gemini-3.5-flash",
         contents: userPrompt,
         config: {
@@ -102,7 +111,7 @@ ${RACKETS_KNOWLEDGE}
         },
       });
 
-      res.json({ result: response.text });
+      res.json({ result });
     })
   );
 
@@ -146,7 +155,7 @@ ${JSON.stringify(opponentSetup, null, 2)}
 - 使用者遭遇的自訂特定實戰困局/痛點（若有，請以最高優先級解決方針予以破解）:
 ${customDilemma ? customDilemma : "（使用者未額外填寫自訂困局，請按照雙方基礎特徵推演常規克制戰術）"}`;
 
-      const response = await callGeminiWithRetry(ai, {
+      const result = await generateText(ai, {
         model: "gemini-3.5-flash",
         contents: userPrompt,
         config: {
@@ -155,7 +164,7 @@ ${customDilemma ? customDilemma : "（使用者未額外填寫自訂困局，請
         },
       });
 
-      res.json({ result: response.text });
+      res.json({ result });
     })
   );
 
@@ -184,7 +193,7 @@ ${SKILLS_KNOWLEDGE}
 - 語氣熱烈、專業、鼓舞人心。
 - 必須使用繁體中文與流暢的 Markdown 排版展現。`;
 
-      const response = await callGeminiWithRetry(ai, {
+      const result = await generateText(ai, {
         model: "gemini-3.5-flash",
         contents: `我碰到的羽球瓶頸為：\n"""\n${struggleDescription}\n"""`,
         config: {
@@ -193,11 +202,11 @@ ${SKILLS_KNOWLEDGE}
         },
       });
 
-      res.json({ result: response.text });
+      res.json({ result });
     })
   );
 
-  // Error middleware
+  // Error middleware. Details go to the log; clients only get a safe message.
   app.use(
     (
       err: any,
@@ -205,25 +214,17 @@ ${SKILLS_KNOWLEDGE}
       res: express.Response,
       next: express.NextFunction
     ) => {
-      const errStr = String(err?.message || (err && JSON.stringify(err)) || "");
-      // Sanitize any raw API error JSON structure to avoid triggering workspace scanners
-      let cleanMsg = errStr;
-      if (cleanMsg.includes('"error"') || cleanMsg.includes('{"code"')) {
-        cleanMsg = cleanMsg.replace(/\{"error":.*?\}/gi, "[API LIMITS]");
+      if (err instanceof GeminiError) {
+        console.error(`[API] ${req.path} 失敗 (${err.kind}): ${err.message}`);
+        const { status, message } = GEMINI_FAILURES[err.kind];
+        return res.status(status).json({ error: message });
       }
-      console.error("Express Error (Handled):", err.message || cleanMsg);
-      let clientMessage = err.message || "伺服器處理時發生未知錯誤，請稍後再試。";
-    
-      // Customize message for Gemini API general transient issues
-      if (errStr.includes("503") || errStr.includes("UNAVAILABLE") || errStr.includes("high demand") || errStr.includes("demand")) {
-        clientMessage = "【分析程序暫時中斷】目前 Gemini AI 伺服器需求量較大或暫時無法回應。系統已自動重試但仍未成功，這極有可能是 Google 免費層 API 的臨時限制。請您稍微等候 10~20 秒，然後再次點擊下方的「重新分析」或「重新推演」，多試幾次即可恢復正常運作。";
-      } else if (errStr.includes("429") || errStr.includes("RESOURCE_EXHAUSTED") || errStr.includes("quota")) {
-        clientMessage = "【分析程序暫時中斷】您已超出免費層 API 的請求額度上限。請稍等 12~20 秒讓 Google 的流量窗口重置後，再點擊「重新分析」或「重新推演」，即可恢復運作！";
+      // express.json() marks bad request bodies with a 4xx status.
+      if (err?.status >= 400 && err?.status < 500) {
+        return res.status(err.status).json({ error: "請求格式錯誤，請重新整理頁面後再試。" });
       }
-
-      res.status(500).json({
-        error: clientMessage,
-      });
+      console.error("[API] 未預期的錯誤:", err);
+      res.status(500).json({ error: "伺服器處理時發生未知錯誤，請稍後再試。" });
     }
   );
 
