@@ -24,8 +24,9 @@ export class GeminiError extends Error {
 
 const FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-flash-latest"];
 const MAX_ATTEMPTS_PER_MODEL = 3;
-export const ATTEMPT_TIMEOUT_MS = 60_000;
-export const TOTAL_TIMEOUT_MS = 90_000;
+// Successful reports took 34-56s when measured (four concurrent requests, one sample each).
+export const ATTEMPT_TIMEOUT_MS = 90_000;
+export const TOTAL_TIMEOUT_MS = 120_000;
 
 // Lazy-initialized Gemini Client to prevent crashes during startup when key is missing or not configured yet.
 let aiClient: GoogleGenAI | null = null;
