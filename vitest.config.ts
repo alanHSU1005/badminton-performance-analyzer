@@ -5,6 +5,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
-    coverage: { include: ["server/**/*.ts"] },
+    coverage: { include: ["server/**/*.ts", "evals/**/*.ts"] },
   },
 });
