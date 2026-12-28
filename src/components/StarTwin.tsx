@@ -263,7 +263,7 @@ export default function StarTwin() {
           {/* Result Display container */}
           <div id="star-twin-result" className="pt-2">
             <AnimatePresence mode="wait">
-              {loading && <BadmintonLoader message="正在檢索與比對羽球球星數據庫..." />}
+              {loading && <BadmintonLoader message="正在依球星知識庫比對您的球風..." />}
               {error && <ErrorBanner message={error} onRetry={() => handleMatchTwin(styleDescription)} />}
 
               {result && !loading && (
@@ -279,7 +279,7 @@ export default function StarTwin() {
                     </div>
                     <div>
                       <h4 className="text-md md:text-lg font-black text-white">智慧教練分析結果</h4>
-                      <p className="text-xs text-lime-400">Gemini-3.5-Flash RAG 技術診斷</p>
+                      <p className="text-xs text-lime-400">Gemini-3.5-Flash 知識庫技術診斷</p>
                     </div>
                   </div>
 

@@ -369,7 +369,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`[Badminton Platform Server] 運行於網址: http://0.0.0.0:${PORT}`);
+    console.log(`[Badminton Platform Server] 運行於網址: http://localhost:${PORT}`);
   });
 }
 
