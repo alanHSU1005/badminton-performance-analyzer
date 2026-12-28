@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:coverage
+      - run: npm run build
+      - name: Smoke test the production server
+        run: |
+          npm run start &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:3000/
+          curl --fail --silent --show-error -o /dev/null http://localhost:3000/stars

@@ -41,11 +41,17 @@
 ├── index.html                  # HTML 入口
 ├── metadata.json               # 專案中繼資訊
 ├── package.json                # 套件與腳本設定
-├── server.ts                   # Express 伺服器、Gemini API 代理與 Vite 中介層
+├── server.ts                   # 啟動入口：環境變數、Vite 中介層與靜態檔
+├── server/
+│   ├── app.ts                  # Express API 與錯誤處理
+│   └── gemini.ts               # Gemini client、重試與備援模型
+├── tests/                      # API 與備援邏輯的測試（模擬 Gemini）
+├── .github/workflows/ci.yml    # GitHub Actions
 ├── .env.example                # 環境變數範本
 ├── .gitignore
 ├── tsconfig.json
 ├── vite.config.ts
+├── vitest.config.ts
 └── src/
     ├── App.tsx                 # 主版面、側邊導覽與十大誤區卡片
     ├── main.tsx                # React 掛載入口
@@ -100,6 +106,8 @@ npm run dev
 | `npm run build` | 建置前端靜態檔與打包後端至 `dist/` |
 | `npm run start` | 以正式模式執行打包後的伺服器（`node dist/server.cjs`） |
 | `npm run lint` | 執行 TypeScript 型別檢查（`tsc --noEmit`） |
+| `npm test` | 執行測試，不需要 API Key，也不會呼叫 Gemini |
+| `npm run test:coverage` | 執行測試並輸出 `server/` 的覆蓋率 |
 
 ## 授權
 
