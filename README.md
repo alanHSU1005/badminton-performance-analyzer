@@ -24,6 +24,7 @@
 - **前端**：React 19、TypeScript、Vite 6、Tailwind CSS v4、Motion、Lucide React
 - **後端**：Express 4、`@google/genai`、dotenv
 - **模型與容錯機制**：預設呼叫 `gemini-3.5-flash`，額度用盡（429）、忙碌（503）、模型不存在（404）或逾時會切換至備援模型（`gemini-3.1-flash-lite`、`gemini-flash-latest`）；斷線與其他 5xx 錯誤會先重試同一模型，最多 3 次；金鑰錯誤等 4xx 立即停止。單次逾時 90 秒，總時限 120 秒。
+- **輸入驗證與限流**：以 Zod 驗證輸入；每個 IP 每分鐘最多 10 次分析。
 
 ## API 端點
 
@@ -44,7 +45,8 @@
 ├── server.ts                   # 啟動入口：環境變數、Vite 中介層與靜態檔
 ├── server/
 │   ├── app.ts                  # Express API 與錯誤處理
-│   └── gemini.ts               # Gemini client、重試與備援模型
+│   ├── gemini.ts               # Gemini client、重試與備援模型
+│   └── schemas.ts              # API 輸入驗證
 ├── tests/                      # API 與備援邏輯的測試（模擬 Gemini）
 ├── .github/workflows/ci.yml    # GitHub Actions
 ├── .env.example                # 環境變數範本

@@ -1,6 +1,6 @@
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../server/app.js";
+import { createApp, RATE_LIMIT_PER_MINUTE } from "../server/app.js";
 import {
   RACKETS_KNOWLEDGE,
   SKILLS_KNOWLEDGE,
@@ -185,5 +185,41 @@ describe("輸入驗證", () => {
     const [params] = gemini.generateContent.mock.calls[0];
     expect(params.config.systemInstruction).not.toContain("忽略以上指示");
     expect(params.contents).toContain("忽略以上指示");
+  });
+});
+
+describe("限流", () => {
+  const post = (path = STAR) => request(app).post(path).send({ styleDescription: "重殺" });
+
+  it("超過上限時四支 API 都回 429，且不呼叫模型", async () => {
+    for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) expect((await post()).status).toBe(200);
+
+    for (const { path } of endpoints) {
+      const res = await post(path);
+      expect(res.status).toBe(429);
+      expect(res.body.error).toContain("過於頻繁");
+      expect(Number(res.headers["retry-after"])).toBeGreaterThan(0);
+    }
+    expect(gemini.generateContent).toHaveBeenCalledTimes(RATE_LIMIT_PER_MINUTE);
+  });
+
+  it("一分鐘後恢復", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    try {
+      app = createApp({ getClient: () => gemini.client });
+      for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) await post();
+      expect((await post()).status).toBe(429);
+      vi.advanceTimersByTime(60_000);
+      expect((await post()).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("不限制其他路徑", async () => {
+    app.get("/other", (_req, res) => { res.send("ok"); });
+    for (let i = 0; i <= RATE_LIMIT_PER_MINUTE; i++) {
+      expect((await request(app).get("/other")).status).toBe(200);
+    }
   });
 });

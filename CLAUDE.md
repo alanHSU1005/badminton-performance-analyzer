@@ -1,20 +1,22 @@
 # BadmintonX：羽球知識與分析平台
 
-公開作品集專案。這份文件是開發交接摘要，以 commit b4bb1e5 為準。
+公開作品集專案。這份文件是開發交接摘要。
 
 ## 技術現況
 - 前端：React 19、TypeScript、Vite、Tailwind
-- 後端：Express（`server.ts`，port 3000），使用 `@google/genai` 呼叫 Gemini
+- 後端：Express（入口 `server.ts`，API 在 `server/`，port 3000），使用 `@google/genai` 呼叫 Gemini
 - API：`POST /api/gemini/analyze-star`、`analyze-racket`、`analyze-tactics`、`analyze-qna`
-- `callGeminiWithRetry`：重試，並在多個備用模型間切換
+- `generateText`（`server/gemini.ts`）：依狀態碼重試，並在多個備用模型間切換
 - 知識庫：`src/data/knowledge.ts` 的字串直接串進 system prompt
 - 初版由 Google AI Studio 開發
 
 ## 已知缺口
-- 介面和註解寫「RAG」，但沒有檢索流程，名稱和實作不符
-- 沒有自動化測試和 CI（`npm run lint` 只做型別檢查）
-- API 沒有限流
 - 沒有量測回答品質的方法
+- 限流只存在記憶體，沒有每日總量上限
+- 沒有前端元件測試
+
+## 進度
+- 第 1 階段已完成，記錄在 `docs/stage-1.md`
 
 ## 目標
 加深技術內容，主打「把 AI 整合進產品」和「測試與自動化」。每項改進都要有可以說明的理由和可量測的結果。
@@ -25,7 +27,7 @@
 3. 檢索（RAG）：知識庫目前很小，全部放進 prompt 可能就夠。只有在知識庫擴充，或評估顯示有改善時才做，並和基準比較
 4. 部署可展示的 demo
 
-在完成檢索之前，先把「RAG」字樣改掉。
+在完成檢索之前，不使用「RAG」字樣。
 
 ## 合作方式
 - 先說明方案和取捨，確認後再改程式
