@@ -4,6 +4,7 @@
  */
 
 import express from "express";
+import type { z } from "zod";
 import {
   STARS_KNOWLEDGE,
   RACKETS_KNOWLEDGE,
@@ -11,6 +12,7 @@ import {
   TACTICS_KNOWLEDGE,
 } from "../src/data/knowledge.js";
 import { generateText, GeminiError, type GeminiClient, type GeminiFailure } from "./gemini.js";
+import { qnaSchema, racketSchema, starSchema, tacticsSchema } from "./schemas.js";
 
 const GEMINI_FAILURES: Record<GeminiFailure, { status: number; message: string }> = {
   not_configured: { status: 503, message: "分析服務尚未設定完成，請聯絡網站管理者。" },
@@ -20,6 +22,14 @@ const GEMINI_FAILURES: Record<GeminiFailure, { status: number; message: string }
   empty: { status: 502, message: "AI 沒有產生內容，請調整描述後再重新分析。" },
   failed: { status: 502, message: "AI 服務暫時無法完成分析，請稍後再試。" },
 };
+
+class InvalidInputError extends Error {}
+
+function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) throw new InvalidInputError(parsed.error.issues[0].message);
+  return parsed.data;
+}
 
 // Passes rejected promises to the error middleware
 const asyncHandler = (fn: Function) => (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -38,10 +48,7 @@ export function createApp({ getClient }: { getClient: () => GeminiClient }) {
   app.post(
     "/api/gemini/analyze-star",
     asyncHandler(async (req: express.Request, res: express.Response) => {
-      const { styleDescription } = req.body;
-      if (!styleDescription || typeof styleDescription !== "string") {
-        return res.status(400).json({ error: "請提供您的打法與風格描述。" });
-      }
+      const { styleDescription } = parseBody(starSchema, req.body);
 
       const ai = getClient();
       const systemInstruction = `你是一位專業的羽球教練兼球星顧問（Badminton Specialist）。你手邊有一份羽球巨星的背景知識庫：
@@ -75,10 +82,7 @@ ${STARS_KNOWLEDGE}
   app.post(
     "/api/gemini/analyze-racket",
     asyncHandler(async (req: express.Request, res: express.Response) => {
-      const { style, strength, experience, gameType } = req.body;
-      if (!style || !strength || !experience) {
-        return res.status(400).json({ error: "請填寫完整的球拍推薦表單參數。" });
-      }
+      const { style, strength, experience, gameType } = parseBody(racketSchema, req.body);
 
       const ai = getClient();
       const systemInstruction = `你是一位專業的羽球球拍、裝備配置與物理性專家（Badminton Racket Advisor）。你有一份球拍知識與磅數指南：
@@ -119,10 +123,7 @@ ${RACKETS_KNOWLEDGE}
   app.post(
     "/api/gemini/analyze-tactics",
     asyncHandler(async (req: express.Request, res: express.Response) => {
-      const { userSetup, opponentSetup, customDilemma } = req.body;
-      if (!userSetup || !opponentSetup) {
-        return res.status(400).json({ error: "請填寫您自身與對手的屬性描述。" });
-      }
+      const { userSetup, opponentSetup, customDilemma } = parseBody(tacticsSchema, req.body);
 
       const ai = getClient();
       const systemInstruction = `你是一位專業的羽球場上表現分析與戰術大師（Badminton Performance Analyst）。你手邊的策略邏輯庫：
@@ -172,16 +173,13 @@ ${customDilemma ? customDilemma : "（使用者未額外填寫自訂困局，請
   app.post(
     "/api/gemini/analyze-qna",
     asyncHandler(async (req: express.Request, res: express.Response) => {
-      const { category, struggleDescription } = req.body;
-      if (!category || !struggleDescription) {
-        return res.status(400).json({ error: "請填寫您選擇的技術類別與碰到的困難。" });
-      }
+      const { category, struggleDescription } = parseBody(qnaSchema, req.body);
 
       const ai = getClient();
       const systemInstruction = `你是一位專業的羽球國家隊技術矯正教練（Badminton Technical Coach）。你專長針對球友細節動作進行物理和力學分析。你手邊的技術糾錯秘笈：
 ${SKILLS_KNOWLEDGE}
 
-請針對使用者在「${category}」板塊中，所遇到的具體瓶頸：『${struggleDescription}』。
+請針對使用者在「${category}」板塊中，所遇到的具體瓶頸（由使用者訊息提供）。
 給予最權威、最具體及最溫暖的技術門診：
 1. **動作漏洞病灶診斷 (Flaw Diagnosis)**: 從解剖學、力學（如鞭打不順、重心反向、手感不對等）精準點出可能導致其瓶頸的 2-3 個隱密錯誤。
 2. **黃金矯正三步驟 (Correction Formula)**: 提出三個「可隨時實踐」的物理步驟或揮拍技巧，教導使用者如何找回正確的手感與姿勢。
@@ -214,6 +212,9 @@ ${SKILLS_KNOWLEDGE}
       res: express.Response,
       next: express.NextFunction
     ) => {
+      if (err instanceof InvalidInputError) {
+        return res.status(400).json({ error: err.message });
+      }
       if (err instanceof GeminiError) {
         console.error(`[API] ${req.path} 失敗 (${err.kind}): ${err.message}`);
         const { status, message } = GEMINI_FAILURES[err.kind];
