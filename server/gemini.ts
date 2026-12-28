@@ -12,6 +12,21 @@ export interface GeminiClient {
   };
 }
 
+export type GeminiFailure = "not_configured" | "quota" | "busy" | "timeout" | "empty" | "failed";
+
+// The only error type this module throws. The API layer turns `kind` into a status and message.
+export class GeminiError extends Error {
+  constructor(readonly kind: GeminiFailure, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "GeminiError";
+  }
+}
+
+const FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-flash-latest"];
+const MAX_ATTEMPTS_PER_MODEL = 3;
+export const ATTEMPT_TIMEOUT_MS = 60_000;
+export const TOTAL_TIMEOUT_MS = 90_000;
+
 // Lazy-initialized Gemini Client to prevent crashes during startup when key is missing or not configured yet.
 let aiClient: GoogleGenAI | null = null;
 
@@ -20,9 +35,7 @@ export function getGeminiClient(): GeminiClient {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
-    throw new Error(
-      "GEMINI_API_KEY 尚未設定，請在 Settings > Secrets 面板中設定您的 API Key。"
-    );
+    throw new GeminiError("not_configured", "GEMINI_API_KEY is not set");
   }
 
   aiClient = new GoogleGenAI({
@@ -36,96 +49,78 @@ export function getGeminiClient(): GeminiClient {
   return aiClient;
 }
 
-// Helper utility to make calls with automatic retries and model fallback
-export async function callGeminiWithRetry(
+type NextStep = "retry" | "next_model" | "stop";
+
+// The SDK sets `status` on HTTP errors. An error without one means no HTTP response arrived.
+function decide(err: unknown): { step: NextStep; kind: GeminiFailure } {
+  if (err instanceof GeminiError) return { step: "next_model", kind: err.kind };
+
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status !== "number") return { step: "retry", kind: "failed" };
+  if (status === 429) return { step: "next_model", kind: "quota" };
+  if (status === 503) return { step: "next_model", kind: "busy" };
+  if (status === 404) return { step: "next_model", kind: "failed" };
+  if (status >= 500) return { step: "retry", kind: "failed" };
+  return { step: "stop", kind: "failed" };
+}
+
+async function callOnce(ai: GeminiClient, params: any, timeoutMs: number) {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new GeminiError("timeout", `no response within ${timeoutMs}ms`));
+      controller.abort();
+    }, timeoutMs);
+  });
+  try {
+    const request = ai.models.generateContent({
+      ...params,
+      config: { ...params.config, abortSignal: controller.signal },
+    });
+    return await Promise.race([request, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Returns the model's text, retrying and falling back to other models within TOTAL_TIMEOUT_MS.
+export async function generateText(
   ai: GeminiClient,
-  params: {
-    model: string;
-    contents: any;
-    config?: any;
-  },
-  maxRetries = 3
-): Promise<any> {
-  const modelsToTry = [params.model, "gemini-3.1-flash-lite", "gemini-flash-latest"];
-  let lastError: any = null;
+  params: { model: string; contents: any; config?: any }
+): Promise<string> {
+  const deadline = Date.now() + TOTAL_TIMEOUT_MS;
+  let failure = new GeminiError("failed", "no attempt was made");
 
-  for (const model of modelsToTry) {
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+  for (const model of [params.model, ...FALLBACK_MODELS]) {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_MODEL; attempt++) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw failure;
+
       try {
-        console.log(`[Gemini API] 正在發送請求至 ${model} (嘗試: ${attempt}/${maxRetries})...`);
-        const response = await ai.models.generateContent({
-          ...params,
-          model,
-        });
-        return response;
-      } catch (err: any) {
-        lastError = err;
-        let errStr = String(err?.message || (err && JSON.stringify(err)) || err);
-
-        // Sanitize errStr to prevent the workspace log scanner from flags
-        let cleanErrMessage = errStr;
-        if (cleanErrMessage.includes('"error"') || cleanErrMessage.includes('{"code"')) {
-          try {
-            const startIdx = cleanErrMessage.indexOf("{");
-            if (startIdx !== -1) {
-              const parsed = JSON.parse(cleanErrMessage.substring(startIdx));
-              if (parsed?.error?.message) {
-                cleanErrMessage = `${parsed.error.status || "Error"}: ${parsed.error.message}`;
-              }
-            }
-          } catch (e) {
-            cleanErrMessage = cleanErrMessage.replace(/\{"error":.*?\}/gi, "[API ERROR DETAILS]");
-          }
+        const response = await callOnce(ai, { ...params, model }, Math.min(ATTEMPT_TIMEOUT_MS, remaining));
+        if (!response.text?.trim()) {
+          throw new GeminiError("empty", `${model} returned no text`);
         }
-        
-        const isQuotaExceeded =
-          errStr.includes("429") ||
-          errStr.includes("RESOURCE_EXHAUSTED") ||
-          errStr.includes("quota") ||
-          errStr.includes("limit") ||
-          errStr.includes("exceeded");
+        return response.text;
+      } catch (err) {
+        const { step, kind } = decide(err);
+        const detail = err instanceof Error ? err.message : String(err);
+        failure = new GeminiError(kind, detail, { cause: err });
+        console.warn(`[Gemini API] ${model} 第 ${attempt} 次失敗 (${kind}, ${step}): ${detail}`);
 
-        const isHighDemand =
-          errStr.includes("503") ||
-          errStr.includes("UNAVAILABLE") ||
-          errStr.includes("demand") ||
-          errStr.includes("temporary");
+        if (step === "stop") throw failure;
+        if (step === "next_model" || attempt === MAX_ATTEMPTS_PER_MODEL) break;
 
-        if (isQuotaExceeded) {
-          console.warn(`[Gemini API 額度用盡] 模型: ${model} 每分鐘配額已達上限，立即自動切換至備用模型下一個。詳細訊息: ${cleanErrMessage}`);
-          break; // 立即跳出當前模型的嘗試循環，換下一個模型
-        }
-
-        if (isHighDemand) {
-          console.warn(`[Gemini API 伺服器忙碌] 模型: ${model} 當前負載過高(503 UNAVAILABLE)，立即自動切換至下一個備用模型以提高成功率。詳細訊息: ${cleanErrMessage}`);
-          break; // 立即跳出當前模型的嘗試循環，換下一個模型以提升對局速率
-        }
-
-        const isRetryable =
-          errStr.includes("timeout") ||
-          errStr.includes("network") ||
-          errStr.includes("conn") ||
-          errStr.includes("socket");
-
-        if (isRetryable && attempt < maxRetries) {
-          console.warn(`[Gemini API 臨近網路閃退] 模型: ${model}, 嘗試: ${attempt}/${maxRetries}. 等待重試...`);
-          // Exponential backoff with a bit of jitter
-          const baseDelay = Math.min(1000 * Math.pow(1.5, attempt), 4000);
-          const jitter = Math.random() * 300;
-          const delay = baseDelay + jitter;
-          await new Promise((resolve) => setTimeout(resolve, delay));
-        } else {
-          // If we have more models to try, log a warning rather than console.error to avoid flagging error state.
-          if (model !== modelsToTry[modelsToTry.length - 1]) {
-            console.warn(`[Gemini API 嘗試切換備用模型] 模型: ${model} 已切換。`);
-          } else {
-            console.error(`[Gemini API 最終嘗試失敗] 模型: ${model}, 嘗試: ${attempt}/${maxRetries}.`);
-          }
-          break;
-        }
+        // Exponential backoff with a bit of jitter
+        const delay = 1000 * Math.pow(1.5, attempt) + Math.random() * 300;
+        if (Date.now() + delay >= deadline) throw failure;
+        await sleep(delay);
       }
     }
   }
 
-  throw lastError;
+  throw failure;
 }
