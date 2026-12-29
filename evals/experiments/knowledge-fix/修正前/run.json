@@ -1,0 +1,61 @@
+{
+  "settings": {
+    "model": "qwen3.5:4b",
+    "think": false,
+    "numCtx": 8192,
+    "numPredict": 4096
+  },
+  "results": {
+    "q1": {
+      "seconds": 150.4,
+      "promptTokens": 1518,
+      "outputTokens": 1526,
+      "doneReason": "stop",
+      "temperature": 0.6,
+      "promptSha": "e91d71f3d9e532be",
+      "note": "停止點 1 的第一次試跑（Ollama 剛安裝，秒數偏高）"
+    },
+    "q2": {
+      "seconds": 36.8,
+      "promptTokens": 1525,
+      "outputTokens": 1851,
+      "doneReason": "stop",
+      "temperature": 0.6,
+      "promptSha": "b926e9c7cc8276b8"
+    },
+    "q3": {
+      "seconds": 57.4,
+      "promptTokens": 3388,
+      "outputTokens": 1981,
+      "doneReason": "stop",
+      "temperature": 0.7,
+      "promptSha": "fec56ef2370c2d79",
+      "note": "停止點 1 的第一次試跑（Ollama 剛安裝，秒數偏高）"
+    },
+    "q4": {
+      "seconds": 42.2,
+      "promptTokens": 1460,
+      "outputTokens": 2130,
+      "doneReason": "stop",
+      "temperature": 0.7,
+      "promptSha": "5eb5b962a54b083a"
+    },
+    "q5": {
+      "seconds": 44.9,
+      "promptTokens": 1445,
+      "outputTokens": 2287,
+      "doneReason": "stop",
+      "temperature": 0.7,
+      "promptSha": "f89b892001530e6f"
+    },
+    "q6": {
+      "seconds": 51.2,
+      "promptTokens": 3396,
+      "outputTokens": 1496,
+      "doneReason": "stop",
+      "temperature": 0.7,
+      "promptSha": "ae9faf8a3e8ff957",
+      "note": "停止點 1 的第一次試跑（Ollama 剛安裝，秒數偏高）"
+    }
+  }
+}

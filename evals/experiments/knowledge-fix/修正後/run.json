@@ -1,0 +1,58 @@
+{
+  "settings": {
+    "model": "qwen3.5:4b",
+    "think": false,
+    "numCtx": 8192,
+    "numPredict": 4096
+  },
+  "results": {
+    "q1": {
+      "seconds": 28.9,
+      "promptTokens": 1518,
+      "outputTokens": 1443,
+      "doneReason": "stop",
+      "temperature": 0.6,
+      "promptSha": "e91d71f3d9e532be"
+    },
+    "q2": {
+      "seconds": 34,
+      "promptTokens": 1525,
+      "outputTokens": 1723,
+      "doneReason": "stop",
+      "temperature": 0.6,
+      "promptSha": "b926e9c7cc8276b8"
+    },
+    "q3": {
+      "seconds": 32.1,
+      "promptTokens": 3685,
+      "outputTokens": 1538,
+      "doneReason": "stop",
+      "temperature": 0.7,
+      "promptSha": "c42ea8cbe466c968"
+    },
+    "q4": {
+      "seconds": 35.4,
+      "promptTokens": 1460,
+      "outputTokens": 1786,
+      "doneReason": "stop",
+      "temperature": 0.7,
+      "promptSha": "5eb5b962a54b083a"
+    },
+    "q5": {
+      "seconds": 44.8,
+      "promptTokens": 1445,
+      "outputTokens": 2172,
+      "doneReason": "stop",
+      "temperature": 0.7,
+      "promptSha": "f89b892001530e6f"
+    },
+    "q6": {
+      "seconds": 54,
+      "promptTokens": 3693,
+      "outputTokens": 1591,
+      "doneReason": "stop",
+      "temperature": 0.7,
+      "promptSha": "8c36a5f327242b7f"
+    }
+  }
+}
