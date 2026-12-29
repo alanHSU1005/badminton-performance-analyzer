@@ -9,6 +9,8 @@ import { Swords, HelpCircle, Activity, ShieldCheck, Play, ArrowRightLeft, User, 
 import { PRESET_TACTICS_OPPONENTS, SKILL_CATEGORIES } from "../data/static.js";
 import { MAX_FREE_TEXT } from "../limits.js";
 import { SportCard, SportButton, SectionHeader, BadmintonLoader, ErrorBanner, MarkdownRenderer } from "./UiComponents.js";
+import QnaFollowUp from "./QnaFollowUp.js";
+import { useQnaThread } from "./useQnaThread.js";
 
 export default function TacticalAdvisor() {
   const [activeSubTab, setActiveSubTab] = useState<"tactics" | "qna">("tactics");
@@ -27,9 +29,8 @@ export default function TacticalAdvisor() {
   // Sub-feature B state (Technical Q&A)
   const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
   const [customStruggle, setCustomStruggle] = useState("");
-  const [qnaLoading, setQnaLoading] = useState(false);
-  const [qnaResult, setQnaResult] = useState<string | null>(null);
-  const [qnaError, setQnaError] = useState<string | null>(null);
+  // Held here, not in the Q&A sub-tab, so switching sub-tabs keeps the conversation.
+  const qna = useQnaThread();
 
   const selectedCategory = SKILL_CATEGORIES[activeCategoryIndex];
 
@@ -77,40 +78,20 @@ export default function TacticalAdvisor() {
     }
   };
 
-  const handleQnaAnalysis = (struggleText: string) => {
+  const handleQnaAnalysis = async (struggleText: string) => {
     if (!struggleText.trim()) return;
-    setQnaLoading(true);
-    setQnaResult(null);
-    setQnaError(null);
+    if (!(await qna.diagnose(selectedCategory.name, struggleText))) return;
 
-    fetch("/api/gemini/analyze-qna", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        category: selectedCategory.name,
-        struggleDescription: struggleText,
-      }),
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "連線 Gemini 發生錯誤");
-        }
-        setQnaResult(data.result);
-        
-        // Scroll to qna result
-        setTimeout(() => {
-          const el = document.getElementById("qna-result-wrapper");
-          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 100);
-      })
-      .catch((err) => {
-        console.error(err);
-        setQnaError(err.message || "系統繁忙中，請稍候重試。");
-      })
-      .finally(() => {
-        setQnaLoading(false);
-      });
+    // Scroll to qna result
+    setTimeout(() => {
+      const el = document.getElementById("qna-result-wrapper");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+  };
+
+  const restartQna = () => {
+    qna.reset();
+    setCustomStruggle("");
   };
 
   return (
@@ -365,8 +346,7 @@ export default function TacticalAdvisor() {
                     key={cat.id}
                     onClick={() => {
                       setActiveCategoryIndex(i);
-                      setCustomStruggle("");
-                      setQnaResult(null);
+                      restartQna();
                     }}
                     whileHover={{ scale: 1.01 }}
                     className={`cursor-pointer p-4 rounded-xl border flex flex-col justify-between text-left h-full transition-all ${
@@ -423,7 +403,7 @@ export default function TacticalAdvisor() {
                   <div className="mt-4">
                     <SportButton
                       onClick={() => handleQnaAnalysis(customStruggle)}
-                      disabled={qnaLoading || !customStruggle.trim()}
+                      disabled={qna.loading || !customStruggle.trim()}
                       className="w-full text-xs"
                     >
                       <ShieldCheck className="w-4 h-4" /> 技術診斷與矯正
@@ -435,10 +415,10 @@ export default function TacticalAdvisor() {
               {/* Gemini technical Q&A response output wrapper */}
               <div id="qna-result-wrapper" className="md:col-span-7">
                 <AnimatePresence mode="wait">
-                  {qnaLoading && <BadmintonLoader message="正在分析技術困局並生成技術診斷報告..." />}
-                  {qnaError && <ErrorBanner message={qnaError} onRetry={() => handleQnaAnalysis(customStruggle)} />}
+                  {qna.loading && <BadmintonLoader message="正在分析技術困局並生成技術診斷報告..." />}
+                  {qna.error && <ErrorBanner message={qna.error} onRetry={() => handleQnaAnalysis(customStruggle)} />}
 
-                  {qnaResult && !qnaLoading && (
+                  {qna.thread && !qna.loading && (
                     <motion.div
                       initial={{ opacity: 0, x: 10 }}
                       animate={{ opacity: 1, x: 0 }}
@@ -450,20 +430,22 @@ export default function TacticalAdvisor() {
                           <span className="text-3xl p-1.5 bg-lime-950/30 border border-lime-800/40 rounded-xl">🏸</span>
                           <div>
                             <h4 className="text-xs md:text-sm font-black text-white">國家隊教練門診處方箋</h4>
-                            <p className="text-[10px] text-lime-400">「{selectedCategory.name}」專屬骨骼肌力與技術修正指南</p>
+                            <p className="text-[10px] text-lime-400">「{qna.thread.category}」專屬骨骼肌力與技術修正指南</p>
                           </div>
                         </div>
 
-                        <MarkdownRenderer content={qnaResult} />
+                        <MarkdownRenderer content={qna.thread.turns[0].answer} />
                       </div>
 
                       <div className="pt-4 border-t border-slate-800 text-[10px] text-slate-500 flex items-center gap-2">
                         <span>💡 回球提醒：改正姿勢的第一周要放慢揮拍速度（使用1/3力量），建立核心動態路徑後再全力發力。</span>
                       </div>
+
+                      <QnaFollowUp qna={qna} onRestart={restartQna} />
                     </motion.div>
                   )}
 
-                  {!qnaResult && !qnaLoading && (
+                  {!qna.thread && !qna.loading && (
                     <div className="h-full border border-dashed border-slate-800 rounded-2xl flex flex-col items-center justify-center py-16 px-4 text-center">
                       <HelpCircle className="w-12 h-12 text-slate-700 mb-2 animate-pulse" />
                       <h4 className="text-xs md:text-sm font-bold text-slate-400">尚未填寫與問診</h4>

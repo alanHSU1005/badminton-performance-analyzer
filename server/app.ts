@@ -13,7 +13,7 @@ import {
   TACTICS_KNOWLEDGE,
 } from "../src/data/knowledge.js";
 import { generateText, GeminiError, type GeminiClient, type GeminiFailure } from "./gemini.js";
-import { qnaSchema, racketSchema, starSchema, tacticsSchema } from "./schemas.js";
+import { followUpSchema, qnaSchema, racketSchema, starSchema, tacticsSchema } from "./schemas.js";
 
 const GEMINI_FAILURES: Record<GeminiFailure, { status: number; message: string }> = {
   not_configured: { status: 503, message: "分析服務尚未設定完成，請聯絡網站管理者。" },
@@ -33,6 +33,9 @@ function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
   if (!parsed.success) throw new InvalidInputError(parsed.error.issues[0].message);
   return parsed.data;
 }
+
+// The first Q&A message, also replayed as the opening turn of a follow-up conversation.
+const struggleMessage = (struggle: string) => `我碰到的羽球瓶頸為：\n"""\n${struggle}\n"""`;
 
 // Passes rejected promises to the error middleware
 const asyncHandler = (fn: Function) => (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -211,7 +214,46 @@ ${SKILLS_KNOWLEDGE}
 
       const result = await generateText(ai, {
         model: "gemini-3.5-flash",
-        contents: `我碰到的羽球瓶頸為：\n"""\n${struggleDescription}\n"""`,
+        contents: struggleMessage(struggleDescription),
+        config: {
+          systemInstruction,
+          temperature: 0.7,
+        },
+      });
+
+      res.json({ result });
+    })
+  );
+
+  // 5. TECHNICAL Q&A FOLLOW-UP
+  app.post(
+    "/api/gemini/followup-qna",
+    asyncHandler(async (req: express.Request, res: express.Response) => {
+      const { category, history, question } = parseBody(followUpSchema, req.body);
+
+      const ai = getClient();
+      const systemInstruction = `你是一位專業的羽球國家隊技術矯正教練（Badminton Technical Coach）。使用者已經在「${category}」板塊做過一次技術門診，現在針對同一個問題追問。你手邊的技術糾錯秘笈：
+${SKILLS_KNOWLEDGE}
+
+回覆規範：
+- 直接回答這次的追問，簡短扼要，以 200 字以內為原則。
+- 不要重複先前的四段格式（病灶診斷、矯正步驟、自主練習、常見盲區），也不要重述已經講過的內容。需要時用幾點條列即可，不加大標題。
+- 資訊不足以判斷時，先反問一個最關鍵的問題。
+- 追問和羽球無關時，簡短說明只能回答羽球動作問題。
+- 必須使用繁體中文。
+- 使用者提到關節疼痛時，回答開頭先建議停止該動作並看醫生，再回答。
+- 回答中不要顯示 TECH 開頭的內部代號。`;
+
+      // The history comes from the browser. It only ever fills user and model turns, never the system prompt.
+      const contents = history.flatMap((turn, i) => [
+        { role: "user", parts: [{ text: i === 0 ? struggleMessage(turn.question) : turn.question }] },
+        { role: "model", parts: [{ text: turn.answer }] },
+      ]);
+      contents.push({ role: "user", parts: [{ text: question }] });
+
+      const result = await generateText(ai, {
+        model: "gemini-3.5-flash",
+        contents,
         config: {
           systemInstruction,
           temperature: 0.7,
