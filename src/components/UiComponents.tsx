@@ -285,24 +285,18 @@ export function SportButton({
 }
 
 // Dynamic court-themed loading state for immersive wait times
-export function BadmintonLoader({ message }: { message: string }) {
-  const loadingFlits = [
-    "正在讀取羽球球路知識庫...",
-    "分析手腕發力物理機制與中桿硬度配比...",
-    "表現分析師正在推演戰略沙盤...",
-    "教練團正在撰寫您的個人專屬戰術祕笈...",
-    "尋找與您球風最速配之奧運金牌雙胞胎...",
-    "整合拍線磅數力學傳導常數..."
-  ];
-
-  const [hintIndex, setHintIndex] = React.useState(0);
+// Pass `startedAt` where the loader can be hidden and shown again during one request.
+export function BadmintonLoader({ message, startedAt }: { message: string; startedAt?: number }) {
+  const [mountedAt] = React.useState(() => Date.now());
+  const [now, setNow] = React.useState(mountedAt);
 
   React.useEffect(() => {
-    const timer = setInterval(() => {
-      setHintIndex((prev) => (prev + 1) % loadingFlits.length);
-    }, 3000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Counted from the clock, so a throttled background tab still shows the right number.
+  const seconds = Math.max(0, Math.floor((now - (startedAt ?? mountedAt)) / 1000));
 
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center max-w-lg mx-auto">
@@ -328,20 +322,13 @@ export function BadmintonLoader({ message }: { message: string }) {
       </div>
 
       <h4 className="text-lg font-bold text-white mb-2">{message}</h4>
-      <div className="flex items-center gap-2 justify-center mb-4">
+      <div className="flex items-center gap-2 justify-center">
         <RefreshCw className="w-4 h-4 text-lime-400 animate-spin" />
-        <span className="text-xs font-mono text-slate-400 tracking-widest uppercase">Gemini-3.5-Flash Calculating</span>
+        {/* 2 minutes matches TOTAL_TIMEOUT_MS in server/gemini.ts */}
+        <p className="text-xs md:text-sm text-slate-400 font-medium">
+          {seconds > 60 ? "比平常久，最多等 2 分鐘" : `已等待 ${seconds} 秒，通常約 30–60 秒`}
+        </p>
       </div>
-
-      <motion.p
-        key={hintIndex}
-        initial={{ opacity: 0, y: 5 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -5 }}
-        className="text-xs md:text-sm text-lime-400 font-medium px-4 py-2 bg-lime-950/20 border border-lime-900/30 rounded-lg max-w-xs animate-pulse"
-      >
-        💡 {loadingFlits[hintIndex]}
-      </motion.p>
     </div>
   );
 }

@@ -5,7 +5,7 @@
 ## 技術現況
 - 前端：React 19、TypeScript、Vite、Tailwind
 - 後端：Express（入口 `server.ts`，API 在 `server/`，port 3000），使用 `@google/genai` 呼叫 Gemini
-- API：`POST /api/gemini/analyze-star`、`analyze-racket`、`analyze-tactics`、`analyze-qna`
+- API：`POST /api/gemini/analyze-star`、`analyze-racket`、`analyze-tactics`、`analyze-qna`、`followup-qna`
 - `generateText`（`server/gemini.ts`）：依狀態碼重試，並在多個備用模型間切換
 - 知識庫：`src/data/knowledge.ts` 的字串直接串進 system prompt
 - 初版由 Google AI Studio 開發
@@ -13,10 +13,10 @@
 ## 已知缺口
 - 沒有量測回答品質的方法
 - 限流只存在記憶體，沒有每日總量上限
-- 沒有前端元件測試
+- 前端元件測試只涵蓋 Q&A 追問和語音輸入
 
 ## 進度
-- 第 1 階段已完成，記錄在 `docs/PROGRESS.md`
+- 第 1～3 階段的記錄在 `docs/PROGRESS.md`
 
 ## 目標
 加深技術內容，主打「把 AI 整合進產品」和「測試與自動化」。每項改進都要有可以說明的理由和可量測的結果。

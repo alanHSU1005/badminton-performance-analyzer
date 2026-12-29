@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { SKILL_CATEGORIES } from "../src/data/static.js";
-import { MAX_FREE_TEXT, MAX_SHORT_TEXT } from "../src/limits.js";
+import { MAX_ANSWER_TEXT, MAX_FOLLOWUPS, MAX_FREE_TEXT, MAX_SHORT_TEXT } from "../src/limits.js";
 
 const text = (label: string, max: number) =>
   z
@@ -55,10 +55,31 @@ export const tacticsSchema = body({
 });
 
 // `category` goes into the system prompt, so only known names are allowed.
+const skillCategory = z.enum(
+  SKILL_CATEGORIES.map((category) => category.name),
+  { error: "請選擇有效的技術類別。" }
+);
+
 export const qnaSchema = body({
-  category: z.enum(
-    SKILL_CATEGORIES.map((category) => category.name),
-    { error: "請選擇有效的技術類別。" }
-  ),
+  category: skillCategory,
   struggleDescription: freeText("碰到的困難"),
+});
+
+const HISTORY_ERROR = "對話紀錄格式錯誤，請按「重新開始」。";
+
+// The browser keeps the conversation, so every follow-up sends it back and it is checked again.
+// history[0] is the first question and answer; the rest are earlier follow-ups.
+export const followUpSchema = body({
+  category: skillCategory,
+  history: z
+    .array(
+      z.object(
+        { question: freeText("對話紀錄中的提問"), answer: text("對話紀錄中的回答", MAX_ANSWER_TEXT) },
+        { error: HISTORY_ERROR }
+      ),
+      { error: HISTORY_ERROR }
+    )
+    .min(1, HISTORY_ERROR)
+    .max(MAX_FOLLOWUPS, `最多追問 ${MAX_FOLLOWUPS} 次，請按「重新開始」。`),
+  question: freeText("追問內容"),
 });
