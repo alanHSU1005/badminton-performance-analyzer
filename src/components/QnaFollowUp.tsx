@@ -7,6 +7,7 @@ import React from "react";
 import { RotateCcw, Send } from "lucide-react";
 import { MAX_FOLLOWUPS, MAX_FREE_TEXT } from "../limits.js";
 import { MarkdownRenderer, SportButton } from "./UiComponents.js";
+import VoiceInputButton from "./VoiceInputButton.js";
 import type { useQnaThread } from "./useQnaThread.js";
 
 // The follow-up conversation under the first diagnosis.
@@ -65,6 +66,7 @@ export default function QnaFollowUp({
             </p>
           )}
           <div className="flex flex-wrap items-start gap-2">
+            <VoiceInputButton setValue={setDraft} disabled={followUpLoading} />
             <SportButton onClick={followUp} disabled={followUpLoading || !draft.trim()} className="text-xs px-4 py-2">
               <Send className="w-3.5 h-3.5" /> 送出追問
             </SportButton>

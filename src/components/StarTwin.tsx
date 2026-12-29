@@ -9,6 +9,7 @@ import { User, Sparkles, MessageCircle, Star, Shuffle, ShieldAlert } from "lucid
 import { BADMINTON_STARS } from "../data/static.js";
 import { MAX_FREE_TEXT } from "../limits.js";
 import { SportCard, SportButton, SectionHeader, BadmintonLoader, ErrorBanner, MarkdownRenderer } from "./UiComponents.js";
+import VoiceInputButton from "./VoiceInputButton.js";
 
 const PRESET_STYLES = [
   {
@@ -248,6 +249,9 @@ export default function StarTwin() {
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-white text-sm focus:outline-none focus:border-lime-500/80 focus:ring-1 focus:ring-lime-500/80 transition-all font-sans leading-relaxed"
                 required
               />
+              <div className="mt-2">
+                <VoiceInputButton setValue={setStyleDescription} disabled={loading} />
+              </div>
             </div>
 
             <div className="flex justify-end">

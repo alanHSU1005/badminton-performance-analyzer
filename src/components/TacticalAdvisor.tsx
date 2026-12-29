@@ -10,6 +10,7 @@ import { PRESET_TACTICS_OPPONENTS, SKILL_CATEGORIES } from "../data/static.js";
 import { MAX_FREE_TEXT } from "../limits.js";
 import { SportCard, SportButton, SectionHeader, BadmintonLoader, ErrorBanner, MarkdownRenderer } from "./UiComponents.js";
 import QnaFollowUp from "./QnaFollowUp.js";
+import VoiceInputButton from "./VoiceInputButton.js";
 import { useQnaThread } from "./useQnaThread.js";
 
 export default function TacticalAdvisor() {
@@ -280,6 +281,9 @@ export default function TacticalAdvisor() {
                 placeholder="例如：對手很喜歡用反手推我底線大斜線，我總是轉身不及被動起高球被殺；或者當多拍拉吊時，我很常被對手突襲劈殺對角線得分..."
                 className="w-full bg-slate-950 border border-slate-850 rounded-lg p-3 text-xs text-white focus:outline-none focus:border-amber-500/50"
               />
+              <div className="mt-2">
+                <VoiceInputButton setValue={setCustomDilemma} disabled={tacticsLoading} />
+              </div>
             </SportCard>
 
             {/* Execution Trigger button */}
@@ -398,6 +402,8 @@ export default function TacticalAdvisor() {
                       placeholder="例如：我打高遠球感覺球都是飛到中場而已，然後殺球的時候，拍頭好像沒辦法完全扣擊向下..."
                       className="w-full bg-slate-950 border border-slate-850 rounded-lg p-3 text-xs text-white focus:outline-none focus:border-lime-500/50"
                     />
+                    {/* Keyed so that changing category also stops listening */}
+                    <VoiceInputButton key={selectedCategory.id} setValue={setCustomStruggle} disabled={qna.loading} />
                   </div>
 
                   <div className="mt-4">
