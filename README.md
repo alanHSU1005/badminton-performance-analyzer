@@ -14,17 +14,21 @@
 
 3. **技術與戰術大補帖（Tactical Specialist）**
    - **雙人對戰戰術沙盤**：設定己方與對手的打法、持拍慣用手、體型，並支援填寫「自訂實戰困局／痛點」作為最高優先解決方針，生成進攻、防守與禁忌球路建議。
-   - **動作修正 Q&A 門診**：涵蓋 **4 大技術類別**與常見瓶頸快速套入，提供動作漏洞診斷、矯正步驟與場外自主練習建議。
+   - **動作修正 Q&A 門診**：涵蓋 **4 大技術類別**與常見瓶頸快速套入，提供動作漏洞診斷、矯正步驟與場外自主練習建議。可針對同一個問題**追問最多 5 次**，或按「重新開始」。
 
 4. **羽球人最常踩雷的十大誤區**
    - 側邊欄內建互動式誤區對照卡片，方便快速切換與複習基礎觀念。
+
+5. **語音輸入**
+   - 自由文字輸入框可用瀏覽器內建的語音辨識（zh-TW）填入文字，修改後再自行送出。瀏覽器不支援時不顯示按鈕。
+   - 需要 `localhost` 或 HTTPS。部分瀏覽器（例如 Chrome）會把聲音送到瀏覽器廠商的伺服器辨識。
 
 ## 技術架構
 
 - **前端**：React 19、TypeScript、Vite 6、Tailwind CSS v4、Motion、Lucide React
 - **後端**：Express 4、`@google/genai`、dotenv
 - **模型與容錯機制**：預設呼叫 `gemini-3.5-flash`，額度用盡（429）、忙碌（503）、模型不存在（404）或逾時會切換至備援模型（`gemini-3.1-flash-lite`、`gemini-flash-latest`）；斷線與其他 5xx 錯誤會先重試同一模型，最多 3 次；金鑰錯誤等 4xx 立即停止。單次逾時 90 秒，總時限 120 秒。
-- **輸入驗證與限流**：以 Zod 驗證輸入；每個 IP 每分鐘最多 10 次分析。
+- **輸入驗證與限流**：以 Zod 驗證輸入；每個 IP 每分鐘最多 10 次分析（含追問）。
 
 ## API 端點
 
@@ -34,6 +38,7 @@
 | `POST` | `/api/gemini/analyze-racket` | 根據問卷參數分析並推薦球拍重量、平衡點、中桿與磅數 |
 | `POST` | `/api/gemini/analyze-tactics` | 對比雙方條件與自訂困局，生成克制戰術藍圖 |
 | `POST` | `/api/gemini/analyze-qna` | 針對特定技術類別與瓶頸產出動作矯正建議 |
+| `POST` | `/api/gemini/followup-qna` | 附上先前對話追問，回答簡短；紀錄最多 5 組問答 |
 
 ## 專案結構
 
@@ -47,7 +52,7 @@
 │   ├── app.ts                  # Express API 與錯誤處理
 │   ├── gemini.ts               # Gemini client、重試與備援模型
 │   └── schemas.ts              # API 輸入驗證
-├── tests/                      # API 與備援邏輯的測試（模擬 Gemini）
+├── tests/                      # API、備援邏輯與元件測試（模擬 Gemini 和語音辨識）
 ├── .github/workflows/ci.yml    # GitHub Actions
 ├── .env.example                # 環境變數範本
 ├── .gitignore
@@ -63,6 +68,9 @@
     │   ├── StarTwin.tsx        # 球星展示與風格配對
     │   ├── RacketAdvisor.tsx   # 球拍問卷、即時估算與分析報告
     │   ├── TacticalAdvisor.tsx # 雙人戰術沙盤與動作修正 Q&A
+    │   ├── QnaFollowUp.tsx     # 追問對話畫面
+    │   ├── useQnaThread.ts     # Q&A 對話狀態與 API 呼叫
+    │   ├── VoiceInputButton.tsx # 語音輸入按鈕
     │   └── UiComponents.tsx    # 共用 UI 與 Markdown 渲染元件
     └── data/
         ├── knowledge.ts        # 注入提示詞的羽球領域知識庫
