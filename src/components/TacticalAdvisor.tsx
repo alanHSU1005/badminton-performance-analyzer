@@ -24,6 +24,7 @@ export default function TacticalAdvisor() {
   const [oppHanded, setOppHanded] = useState("Right");
   const [customDilemma, setCustomDilemma] = useState("");
   const [tacticsLoading, setTacticsLoading] = useState(false);
+  const [tacticsStartedAt, setTacticsStartedAt] = useState<number>();
   const [tacticsResult, setTacticsResult] = useState<string | null>(null);
   const [tacticsError, setTacticsError] = useState<string | null>(null);
 
@@ -36,6 +37,7 @@ export default function TacticalAdvisor() {
   const selectedCategory = SKILL_CATEGORIES[activeCategoryIndex];
 
   const handleTacticsAnalysis = async () => {
+    setTacticsStartedAt(Date.now());
     setTacticsLoading(true);
     setTacticsResult(null);
     setTacticsError(null);
@@ -297,7 +299,7 @@ export default function TacticalAdvisor() {
             {/* Analysis report outputs wrapper */}
             <div id="tactics-result-wrapper">
               <AnimatePresence mode="wait">
-                {tacticsLoading && <BadmintonLoader message="正在推演對打多拍步法線路，設計最佳球路落點..." />}
+                {tacticsLoading && <BadmintonLoader message="正在推演對打多拍步法線路，設計最佳球路落點..." startedAt={tacticsStartedAt} />}
                 {tacticsError && <ErrorBanner message={tacticsError} onRetry={handleTacticsAnalysis} />}
 
                 {tacticsResult && !tacticsLoading && (
@@ -421,7 +423,7 @@ export default function TacticalAdvisor() {
               {/* Gemini technical Q&A response output wrapper */}
               <div id="qna-result-wrapper" className="md:col-span-7">
                 <AnimatePresence mode="wait">
-                  {qna.loading && <BadmintonLoader message="正在分析技術困局並生成技術診斷報告..." />}
+                  {qna.loading && <BadmintonLoader message="正在分析技術困局並生成技術診斷報告..." startedAt={qna.startedAt} />}
                   {qna.error && <ErrorBanner message={qna.error} onRetry={() => handleQnaAnalysis(customStruggle)} />}
 
                   {qna.thread && !qna.loading && (

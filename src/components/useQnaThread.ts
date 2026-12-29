@@ -34,6 +34,7 @@ const message = (err: unknown) => (err instanceof Error && err.message) || "ç³»ç
 export function useQnaThread() {
   const [thread, setThread] = useState<QnaThread | null>(null);
   const [loading, setLoading] = useState(false);
+  const [startedAt, setStartedAt] = useState<number>();
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [followUpLoading, setFollowUpLoading] = useState(false);
@@ -55,6 +56,7 @@ export function useQnaThread() {
   const diagnose = async (category: string, struggle: string) => {
     reset();
     const id = session.current;
+    setStartedAt(Date.now());
     setLoading(true);
     try {
       const answer = await ask("/api/gemini/analyze-qna", { category, struggleDescription: struggle });
@@ -99,6 +101,7 @@ export function useQnaThread() {
   return {
     thread,
     loading,
+    startedAt,
     error,
     diagnose,
     reset,
